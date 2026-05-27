@@ -22,5 +22,13 @@ assert_body_contains "${BASE_URL}/sw.js" "https://example.com" "sw.js env substi
 assert_body_contains "${BASE_URL}/sw.js" "self.skipWaiting" "sw.js install handler"
 assert_body_contains "${BASE_URL}/sw.js" "registration.unregister" "sw.js unregister call"
 
+echo "==> Test: notice page served on arbitrary paths"
+assert_status "${BASE_URL}/" "200" "root path status"
+assert_status "${BASE_URL}/some/deep/path" "200" "deep path status"
+assert_header "${BASE_URL}/some/deep/path" "Content-Type" "text/html" "notice content-type"
+assert_body_contains "${BASE_URL}/" "This site has moved" "default notice title"
+assert_body_contains "${BASE_URL}/" "https://example.com" "notice env substitution"
+assert_body_contains "${BASE_URL}/" "__sw_buster" "notice sentinel constant"
+
 echo
 echo "All smoke tests passed."

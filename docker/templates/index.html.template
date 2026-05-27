@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>${NOTICE_TITLE}</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f8fafc;
+      --fg: #0f172a;
+      --card: #ffffff;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent-fg: #ffffff;
+      --border: #e2e8f0;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --fg: #f1f5f9;
+        --card: #1e293b;
+        --muted: #94a3b8;
+        --accent: #3b82f6;
+        --accent-fg: #ffffff;
+        --border: #334155;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    main.card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 32px;
+      max-width: 480px;
+      width: calc(100% - 32px);
+      text-align: center;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+    }
+    h1 { margin: 0 0 16px; font-size: 22px; font-weight: 600; }
+    p { margin: 0 0 24px; color: var(--muted); line-height: 1.5; }
+    .countdown { font-size: 14px; color: var(--muted); margin: 0 0 16px; }
+    .countdown strong { color: var(--fg); }
+    a.button {
+      display: inline-block;
+      padding: 10px 24px;
+      background: var(--accent);
+      color: var(--accent-fg);
+      text-decoration: none;
+      border-radius: 8px;
+      font-weight: 500;
+    }
+    a.button:hover { opacity: 0.9; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1 id="sw-buster-title">${NOTICE_TITLE}</h1>
+    <p id="sw-buster-message">${NOTICE_MESSAGE}</p>
+    <p class="countdown" id="sw-buster-countdown-line">
+      Redirecting in <strong id="sw-buster-countdown">${NOTICE_DELAY_SECONDS}</strong> seconds...
+    </p>
+    <a id="sw-buster-button" class="button" href="#">${NOTICE_BUTTON_TEXT}</a>
+  </main>
+  <script>
+    (function () {
+      var CONFIG = {
+        NEW_DOMAIN: "${NEW_DOMAIN}",
+        SW_PATH: "${SW_PATH}",
+        SW_SCOPE: "${SW_SCOPE}",
+        REDIRECT_MODE: "${REDIRECT_MODE}",
+        NOTICE_DELAY_SECONDS: parseInt("${NOTICE_DELAY_SECONDS}", 10) || 0,
+        PRESERVE_PATH: "${PRESERVE_PATH}" === "true"
+      };
+      var SENTINEL_KEY = "__sw_buster";
+
+      function computeTarget() {
+        var newDomain = CONFIG.NEW_DOMAIN.replace(/\/$/, "");
+        if (!CONFIG.PRESERVE_PATH) return newDomain + "/";
+        var url = new URL(window.location.href);
+        url.searchParams.delete(SENTINEL_KEY);
+        return newDomain + url.pathname + url.search + url.hash;
+      }
+
+      function ensureSentinel() {
+        var url = new URL(window.location.href);
+        if (url.searchParams.has(SENTINEL_KEY)) return;
+        url.searchParams.set(SENTINEL_KEY, "1");
+        history.replaceState(null, "", url.toString());
+      }
+
+      function registerSW() {
+        if (!("serviceWorker" in navigator)) return;
+        try {
+          navigator.serviceWorker
+            .register(CONFIG.SW_PATH, { scope: CONFIG.SW_SCOPE })
+            .catch(function () {});
+        } catch (e) {}
+      }
+
+      function redirect(target) {
+        window.location.replace(target);
+      }
+
+      function runNoticeCountdown(target) {
+        var countdownEl = document.getElementById("sw-buster-countdown");
+        var buttonEl = document.getElementById("sw-buster-button");
+        var remaining = CONFIG.NOTICE_DELAY_SECONDS;
+        function tick() {
+          if (countdownEl) countdownEl.textContent = String(remaining);
+          if (remaining <= 0) { redirect(target); return; }
+          remaining -= 1;
+          setTimeout(tick, 1000);
+        }
+        if (buttonEl) {
+          buttonEl.addEventListener("click", function (e) {
+            e.preventDefault();
+            redirect(target);
+          });
+        }
+        tick();
+      }
+
+      var target = computeTarget();
+      ensureSentinel();
+      registerSW();
+      if (CONFIG.REDIRECT_MODE === "instant") {
+        var line = document.getElementById("sw-buster-countdown-line");
+        if (line) line.style.display = "none";
+        redirect(target);
+      } else {
+        runNoticeCountdown(target);
+      }
+    })();
+  </script>
+</body>
+</html>

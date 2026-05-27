@@ -10,6 +10,7 @@ RUN rm -f /etc/nginx/conf.d/default.conf
 # Templates and entrypoint
 COPY docker/nginx.conf.template /etc/sw-buster/nginx.conf.template
 COPY docker/templates/sw.js.template /etc/sw-buster/templates/sw.js.template
+COPY docker/templates/index.html.template /etc/sw-buster/templates/index.html.template
 COPY docker/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
