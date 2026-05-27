@@ -75,3 +75,15 @@ assert_body_not_contains() {
     *) pass "${label}: body does not contain '${forbidden}'" ;;
   esac
 }
+
+assert_container_exits_nonzero() {
+  local label="$1"
+  shift
+  cleanup
+  # Run synchronously, capture exit
+  if docker run --rm "$@" "${IMAGE_TAG}" >/dev/null 2>/dev/null; then
+    fail "${label}: container started but should have failed"
+  else
+    pass "${label}: container exited non-zero as expected"
+  fi
+}

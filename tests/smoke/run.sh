@@ -30,5 +30,27 @@ assert_body_contains "${BASE_URL}/" "This site has moved" "default notice title"
 assert_body_contains "${BASE_URL}/" "https://example.com" "notice env substitution"
 assert_body_contains "${BASE_URL}/" "__sw_buster" "notice sentinel constant"
 
+echo "==> Test: env validation"
+trap - EXIT  # We will re-set trap; tests below shut down the running container
+cleanup
+
+# Missing NEW_DOMAIN
+assert_container_exits_nonzero "missing NEW_DOMAIN"
+
+# Malformed NEW_DOMAIN
+assert_container_exits_nonzero "malformed NEW_DOMAIN (no scheme)" -e NEW_DOMAIN=example.com
+assert_container_exits_nonzero "malformed NEW_DOMAIN (path)" -e NEW_DOMAIN=https://example.com/foo
+
+# Invalid SW_PATH
+assert_container_exits_nonzero "SW_PATH without leading slash" -e NEW_DOMAIN=https://example.com -e SW_PATH=sw.js
+
+# Invalid REDIRECT_MODE
+assert_container_exits_nonzero "invalid REDIRECT_MODE" -e NEW_DOMAIN=https://example.com -e REDIRECT_MODE=foo
+
+# Invalid PRESERVE_PATH
+assert_container_exits_nonzero "invalid PRESERVE_PATH" -e NEW_DOMAIN=https://example.com -e PRESERVE_PATH=yes
+
+trap cleanup EXIT
+
 echo
 echo "All smoke tests passed."

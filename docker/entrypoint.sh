@@ -12,6 +12,41 @@ if ! echo "${NEW_DOMAIN}" | grep -qE '^https?://[^/]+/?$'; then
   exit 1
 fi
 
+# Validate SW_PATH starts with /
+case "${SW_PATH}" in
+  /*) ;;
+  *)
+    echo "ERROR: SW_PATH must start with '/'. Got: ${SW_PATH}" >&2
+    exit 1
+    ;;
+esac
+
+# Validate REDIRECT_MODE
+case "${REDIRECT_MODE}" in
+  notice|instant) ;;
+  *)
+    echo "ERROR: REDIRECT_MODE must be 'notice' or 'instant'. Got: ${REDIRECT_MODE}" >&2
+    exit 1
+    ;;
+esac
+
+# Validate PRESERVE_PATH
+case "${PRESERVE_PATH}" in
+  true|false) ;;
+  *)
+    echo "ERROR: PRESERVE_PATH must be 'true' or 'false'. Got: ${PRESERVE_PATH}" >&2
+    exit 1
+    ;;
+esac
+
+# Validate NOTICE_DELAY_SECONDS is a non-negative integer
+case "${NOTICE_DELAY_SECONDS}" in
+  ''|*[!0-9]*)
+    echo "ERROR: NOTICE_DELAY_SECONDS must be a non-negative integer. Got: ${NOTICE_DELAY_SECONDS}" >&2
+    exit 1
+    ;;
+esac
+
 # Normalize: strip trailing slash so concatenation is deterministic
 NEW_DOMAIN="${NEW_DOMAIN%/}"
 export NEW_DOMAIN
