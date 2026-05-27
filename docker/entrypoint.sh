@@ -19,6 +19,8 @@ export NEW_DOMAIN
 VARS='${NEW_DOMAIN} ${SW_PATH} ${SW_SCOPE} ${REDIRECT_MODE} ${NOTICE_DELAY_SECONDS} ${PRESERVE_PATH} ${NOTICE_TITLE} ${NOTICE_MESSAGE} ${NOTICE_BUTTON_TEXT}'
 
 mkdir -p /etc/nginx/conf.d /usr/share/nginx/html
+
 envsubst "${VARS}" < /etc/sw-buster/nginx.conf.template > /etc/nginx/conf.d/default.conf
+envsubst "${VARS}" < /etc/sw-buster/templates/sw.js.template > /usr/share/nginx/html/sw.js
 
 exec "$@"

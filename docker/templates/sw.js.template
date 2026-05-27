@@ -1,0 +1,44 @@
+/* service-worker-buster — self-destructing service worker.
+ * On activate: clears all caches, claims clients, re-navigates each client to
+ * its current URL with a sentinel query param (so the notice page can take
+ * over), and unregisters itself.
+ */
+var NEW_DOMAIN = "${NEW_DOMAIN}";
+var SENTINEL_KEY = "__sw_buster";
+
+self.addEventListener("install", function (event) {
+  event.waitUntil(self.skipWaiting());
+});
+
+self.addEventListener("activate", function (event) {
+  event.waitUntil(busterActivate());
+});
+
+function busterActivate() {
+  return Promise.resolve()
+    .then(function () { return caches.keys(); })
+    .then(function (names) {
+      return Promise.all(names.map(function (n) { return caches.delete(n); }));
+    })
+    .catch(function () {})
+    .then(function () { return self.clients.claim().catch(function () {}); })
+    .then(function () {
+      return self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    })
+    .then(function (clientList) {
+      return Promise.all((clientList || []).map(function (client) {
+        try {
+          var url = new URL(client.url);
+          if (url.searchParams.has(SENTINEL_KEY)) return Promise.resolve();
+          url.searchParams.set(SENTINEL_KEY, "1");
+          return client.navigate(url.toString()).catch(function () {});
+        } catch (e) {
+          return Promise.resolve();
+        }
+      }));
+    })
+    .catch(function () {})
+    .then(function () {
+      return self.registration.unregister().catch(function () {});
+    });
+}

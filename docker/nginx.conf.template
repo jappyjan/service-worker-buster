@@ -8,4 +8,11 @@ server {
         default_type text/plain;
         return 200 "OK\n";
     }
+
+    location = ${SW_PATH} {
+        default_type application/javascript;
+        add_header Cache-Control "no-store, no-cache, must-revalidate" always;
+        add_header Service-Worker-Allowed "${SW_SCOPE}" always;
+        try_files /sw.js =404;
+    }
 }
