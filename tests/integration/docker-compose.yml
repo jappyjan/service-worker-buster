@@ -1,0 +1,32 @@
+services:
+  old-domain:
+    build:
+      context: ../..
+      dockerfile: docker/Dockerfile
+    image: sw-buster:integration
+    environment:
+      NEW_DOMAIN: "http://127.0.0.1:18181"
+      SW_PATH: /sw.js
+      SW_SCOPE: /
+      REDIRECT_MODE: notice
+      NOTICE_DELAY_SECONDS: "1"
+      PRESERVE_PATH: "true"
+    ports:
+      - "18180:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://127.0.0.1/healthz"]
+      interval: 1s
+      timeout: 2s
+      retries: 10
+
+  new-domain:
+    build:
+      context: ./fixtures/new-domain
+    image: sw-buster-integration-new-domain:latest
+    ports:
+      - "18181:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://127.0.0.1/echo.html"]
+      interval: 1s
+      timeout: 2s
+      retries: 10
