@@ -49,15 +49,21 @@ export async function stopOverride(): Promise<void> {
   throw new Error("default buster container did not become healthy after restart");
 }
 
-export async function runBusterOnPort(env: Record<string, string>, port: number): Promise<void> {
-  // Tear down any conflicting container
+export async function runBusterOnPort(
+  env: Record<string, string>,
+  port: number,
+  options?: { mountVolumes?: Record<string, string> }
+): Promise<void> {
   execSync(`docker rm -f sw_buster_it_old_override 2>/dev/null || true`, { stdio: "ignore", shell: "/bin/sh" } as any);
   execSync(`docker compose stop old-domain 2>/dev/null || true`, { cwd: composeDir, stdio: "ignore" } as any);
   const envFlags = Object.entries(env)
     .map(([k, v]) => `-e ${k}=${JSON.stringify(v)}`)
     .join(" ");
+  const volFlags = Object.entries(options?.mountVolumes ?? {})
+    .map(([host, target]) => `-v ${JSON.stringify(host)}:${JSON.stringify(target)}:ro`)
+    .join(" ");
   execSync(
-    `docker run -d --name sw_buster_it_old_override -p ${port}:80 ${envFlags} sw-buster:integration`,
+    `docker run -d --name sw_buster_it_old_override -p ${port}:80 ${envFlags} ${volFlags} sw-buster:integration`,
     { stdio: "inherit", shell: "/bin/sh" } as any
   );
   const start = Date.now();
