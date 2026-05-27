@@ -86,7 +86,7 @@ Available on both registries, for `linux/amd64` and `linux/arm64`:
 - `ghcr.io/jappyjan/service-worker-buster`
 - `jappyjan/service-worker-buster`
 
-Tags: `:latest` (main branch), `:vMAJOR.MINOR.PATCH`, `:vMAJOR.MINOR`, `:vMAJOR` (on git tags).
+Tags: `:latest` (main branch), `:MAJOR.MINOR.PATCH`, `:MAJOR.MINOR`, `:MAJOR` (cut from `v*.*.*` git tags; the `v` prefix is stripped to match registry conventions).
 
 ## Development
 
