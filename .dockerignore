@@ -1,0 +1,11 @@
+.git
+.github
+docs
+tests
+node_modules
+README.md
+LICENSE
+.gitignore
+.dockerignore
+playwright-report
+test-results
