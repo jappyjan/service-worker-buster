@@ -22,7 +22,9 @@ jobs:
         with:
           context: .
           file: docker/Dockerfile
-          tags: sw-buster:integration sw-buster:smoke
+          tags: |
+            sw-buster:integration
+            sw-buster:smoke
           load: true
           cache-from: type=gha
           cache-to: type=gha,mode=max
