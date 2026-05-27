@@ -57,6 +57,10 @@ mkdir -p /etc/nginx/conf.d /usr/share/nginx/html
 
 envsubst "${VARS}" < /etc/sw-buster/nginx.conf.template > /etc/nginx/conf.d/default.conf
 envsubst "${VARS}" < /etc/sw-buster/templates/sw.js.template > /usr/share/nginx/html/sw.js
-envsubst "${VARS}" < /etc/sw-buster/templates/index.html.template > /usr/share/nginx/html/index.html
+if [ -f /custom/notice.html ]; then
+  cp /custom/notice.html /usr/share/nginx/html/index.html
+else
+  envsubst "${VARS}" < /etc/sw-buster/templates/index.html.template > /usr/share/nginx/html/index.html
+fi
 
 exec "$@"

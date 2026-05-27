@@ -52,5 +52,14 @@ assert_container_exits_nonzero "invalid PRESERVE_PATH" -e NEW_DOMAIN=https://exa
 
 trap cleanup EXIT
 
+echo "==> Test: custom /custom/notice.html override"
+CUSTOM_DIR="$(mktemp -d)"
+echo '<!doctype html><html><body><h1 id="custom-marker">CUSTOM PAGE</h1></body></html>' > "${CUSTOM_DIR}/notice.html"
+start_container -e NEW_DOMAIN=https://example.com -v "${CUSTOM_DIR}:/custom:ro"
+assert_status "${BASE_URL}/anywhere" "200" "custom notice status"
+assert_body_contains "${BASE_URL}/anywhere" "CUSTOM PAGE" "custom notice body"
+assert_body_not_contains "${BASE_URL}/anywhere" "This site has moved" "default notice not used"
+rm -rf "${CUSTOM_DIR}"
+
 echo
 echo "All smoke tests passed."
