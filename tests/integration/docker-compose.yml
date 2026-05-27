@@ -30,3 +30,16 @@ services:
       interval: 1s
       timeout: 2s
       retries: 10
+
+  old-sw-fixture:
+    build:
+      context: ./fixtures/old-sw
+    image: sw-buster-integration-old-sw:latest
+    profiles: ["staleworker"]
+    ports:
+      - "18182:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://127.0.0.1/healthz"]
+      interval: 1s
+      timeout: 2s
+      retries: 10

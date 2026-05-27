@@ -48,3 +48,56 @@ export async function stopOverride(): Promise<void> {
   }
   throw new Error("default buster container did not become healthy after restart");
 }
+
+export async function runBusterOnPort(env: Record<string, string>, port: number): Promise<void> {
+  // Tear down any conflicting container
+  execSync(`docker rm -f sw_buster_it_old_override 2>/dev/null || true`, { stdio: "ignore", shell: "/bin/sh" } as any);
+  execSync(`docker compose stop old-domain 2>/dev/null || true`, { cwd: composeDir, stdio: "ignore" } as any);
+  const envFlags = Object.entries(env)
+    .map(([k, v]) => `-e ${k}=${JSON.stringify(v)}`)
+    .join(" ");
+  execSync(
+    `docker run -d --name sw_buster_it_old_override -p ${port}:80 ${envFlags} sw-buster:integration`,
+    { stdio: "inherit", shell: "/bin/sh" } as any
+  );
+  const start = Date.now();
+  while (Date.now() - start < 10_000) {
+    try {
+      execSync(`curl -sf http://127.0.0.1:${port}/healthz >/dev/null`, { stdio: "ignore", shell: "/bin/sh" } as any);
+      return;
+    } catch {
+      await new Promise((r) => setTimeout(r, 200));
+    }
+  }
+  throw new Error("buster override did not become healthy");
+}
+
+export async function runOldSwFixtureOnPort(port: number): Promise<void> {
+  execSync(`docker rm -f sw_buster_it_old_override 2>/dev/null || true`, { stdio: "ignore", shell: "/bin/sh" } as any);
+  execSync(`docker compose stop old-domain 2>/dev/null || true`, { cwd: composeDir, stdio: "ignore" } as any);
+  execSync(`docker compose --profile staleworker up -d --build old-sw-fixture`, { cwd: composeDir, stdio: "inherit" } as any);
+  // The compose file pins the fixture to 18182. If we want it on `port`, run a
+  // one-off override instead.
+  if (port !== 18182) {
+    execSync(`docker rm -f sw_buster_it_oldsw_override 2>/dev/null || true`, { stdio: "ignore", shell: "/bin/sh" } as any);
+    execSync(
+      `docker run -d --name sw_buster_it_oldsw_override -p ${port}:80 sw-buster-integration-old-sw:latest`,
+      { stdio: "inherit", shell: "/bin/sh" } as any
+    );
+  }
+  const start = Date.now();
+  while (Date.now() - start < 10_000) {
+    try {
+      execSync(`curl -sf http://127.0.0.1:${port}/healthz >/dev/null`, { stdio: "ignore", shell: "/bin/sh" } as any);
+      return;
+    } catch {
+      await new Promise((r) => setTimeout(r, 200));
+    }
+  }
+  throw new Error("old-sw fixture did not become healthy");
+}
+
+export async function stopOldSwFixtureOverride(): Promise<void> {
+  execSync(`docker rm -f sw_buster_it_oldsw_override 2>/dev/null || true`, { stdio: "ignore", shell: "/bin/sh" } as any);
+  execSync(`docker compose --profile staleworker stop old-sw-fixture 2>/dev/null || true`, { cwd: composeDir, stdio: "ignore" } as any);
+}
